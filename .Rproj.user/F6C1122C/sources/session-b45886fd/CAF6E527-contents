@@ -1,0 +1,117 @@
+---
+title: "Probability of Winning the Lottery (6/49)"
+output: html_document
+date: "2026-05-22"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(tidyverse)
+```
+
+## R Markdown
+
+This project aims to help gambling addicts understand the probability of winning the 6/49 lottery (Canadian system) depending on the number of tickets they buy. The goal here is to write out the probability local for a lottery mobile app.
+
+# One-ticket Probability
+
+- Inside the app, the user inputs six different numbers from 1 to 49.
+- Under the hood, the six numbers will come as an R vector, which will serve as the single input to our function.
+- The engineering team wants the function to print the probability value in a friendly way — in a way that people without any probability training are able to understand.
+
+If the user buys one ticket only, the probability of winning the big prize is always the same.
+
+
+```{r}
+
+one_ticket_probability <- function(list_6_numbers){
+  
+  tot_combs = choose(49, 6)
+  prob = (1/tot_combs) * 100
+  pretty_prob = sprintf("%1.9f", prob)
+  s <-paste("The probability of winning the big prize is", pretty_prob, " %")
+  return(s)
+  
+  
+}
+
+one_ticket_probability(c(1,34,5,2,3,9))
+
+```
+```
+
+
+
+# Historical Data Check for Canada Lottery
+
+```{r}
+
+data <- read_csv("data_649.csv")
+dim(data)
+head(data,3)
+
+tail(data, 3)
+
+# Extract drawn numbers as a list of row-wise vectors
+drawn_cols <- c("NUMBER DRAWN 1", "NUMBER DRAWN 2", "NUMBER DRAWN 3",
+                "NUMBER DRAWN 4", "NUMBER DRAWN 5", "NUMBER DRAWN 6")
+
+historical_lots <- pmap(data[, drawn_cols], c)
+
+# Compute probability string dynamically
+check_historical_occurrences <- function(lot, hist_lots = historical_lots) {
+  num_past_matches <- sum(map_lgl(hist_lots, ~ setequal(.x, lot)))
+  prob <- sprintf("%1.7f", (1 / choose(49, 6)) * 100)
+  
+  paste0(
+    "The combination you entered has appeared ", num_past_matches, " times in the past. ",
+    "Your chance of winning the big prize in the next drawing is ", prob, "%."
+  )
+}
+
+check_historical_occurrences(c(3, 12, 11, 14, 41, 43))
+check_historical_occurrences(c(1, 34, 5, 2, 3, 9))
+```
+
+# Multi-ticket Probability
+
+```{r}
+
+multi_ticket_probability <- function(n){
+  
+  total_possible_outcomes <- choose(49,6)
+  prob <- (n/total_possible_outcomes)*100
+  pretty_prob <- sprintf("%1.9f", prob)
+  s <- paste("The probability of you winning the big prize is ", pretty_prob, "%")
+  return(s)
+  
+}
+
+multi_ticket_probability(6991908)
+```
+
+# Less Winning Numbers — Function
+
+```{r}
+probability_less_6 <- function(n) {
+  
+    n_combinations_ticket = choose(6, n)
+    n_combinations_remaining = choose(43, 6 - n)
+    successful_outcomes = n_combinations_ticket * n_combinations_remaining
+    n_combinations_total = choose(49, 6)
+    
+    prob = (successful_outcomes / n_combinations_total) * 100
+    pretty_prob <- sprintf("%1.9f", prob)
+  
+  s <- paste("you have a ", pretty_prob, "% chance of winning.", sep = "")
+  return(s)
+}
+
+probability_less_6(3)
+probability_less_6(4)
+probability_less_6(5) 
+# it is more likely to get a (smaller) prize with 3 right than the big prize with all 6 right.
+```
+
+
+
